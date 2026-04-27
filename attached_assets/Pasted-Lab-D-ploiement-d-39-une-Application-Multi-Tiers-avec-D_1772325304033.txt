@@ -1,0 +1,278 @@
+Lab : Déploiement d&#39;une Application Multi-
+Tiers avec Docker Compose
+
+Objectifs
+À l&#39;issue de ce laboratoire, l&#39;étudiant sera capable de :
+1. Concevoir et développer une application web full-stack simple
+2. Rédiger des Dockerfiles optimisés avec approche multi-stage build
+3. Orchestrer une architecture multi-conteneurs avec Docker Compose
+4. Implémenter une segmentation réseau pour isoler les composants
+5. Configurer la persistance des données avec les volumes Docker
+6. Paramétrer les applications via variables d&#39;environnement dynamiques
+7. Appliquer les bonnes pratiques DevOps (health checks, limites de ressources, sécurité)
+
+Contexte du Projet
+Vous devez concevoir, développer et déployer une application web complète suivant une
+architecture trois-tiers. L&#39;application doit permettre une interaction CRUD (Create, Read,
+Update, Delete) basique avec une base de données.
+Architecture Cible
+
+Principe de sécurité : Le frontend ne doit JAMAIS communiquer directement avec la base de
+données.
+
+Partie 1 : Conception de l&#39;Application
+1.1 Choix Technologiques
+Vous êtes libre de choisir les technologies pour chaque composant, dans la limite des contraintes
+suivantes :
+Frontend (au choix parmi)
+ React / Vue.js / Angular
+ HTML/CSS/JavaScript vanilla avec un serveur statique
+ Tout autre framework frontend moderne
+Contraintes obligatoires :
+ Interface utilisateur permettant d&#39;afficher, ajouter, modifier ou supprimer des données
+ Communication avec le backend via appels HTTP (fetch, axios, etc.)
+ L&#39;URL du backend doit être configurable via variable d&#39;environnement
+Backend (au choix parmi)
+ Node.js (Express, Fastify, NestJS)
+ Python (Flask, FastAPI, Django)
+ Java (Spring Boot)
+ Go (Gin, Echo)
+ Tout autre langage/framework capable de créer une API REST
+Contraintes obligatoires :
+ API RESTful avec au minimum 3 endpoints :
+o GET /health : Health check
+o GET /api/[resource] : Récupération des données
+o POST /api/[resource] : Ajout de données
+ Toutes les connexions à la base de données doivent utiliser des variables
+d&#39;environnement
+Base de Données (au choix parmi)
+ PostgreSQL
+ MySQL/MariaDB
+ MongoDB
+ Tout autre SGBD supporté par Docker
+Contraintes obligatoires :
+ Créer un schéma/collection avec au minimum 3 champs
+
+ Script d&#39;initialisation pour créer la structure et insérer des données de test
+ Configuration via variables d&#39;environnement (utilisateur, mot de passe, nom de la base)
+1.2 Thématique de l&#39;Application (Suggestions)
+Choisissez une thématique simple pour votre application :
+ Gestionnaire de tâches : titre, description, statut
+ Catalogue de livres : titre, auteur, année de publication
+ Liste de contacts : nom, email, téléphone
+ Inventaire de produits : nom, prix, quantité en stock
+ Journal de bord : date, titre, contenu
+ Autre thématique de votre choix (validation recommandée auprès de l&#39;enseignant)
+
+Partie 2 : Dockerisation du Backend
+2.1 Dockerfile Backend - Multi-Stage Build
+Objectif : Créer un Dockerfile optimisé utilisant la technique du multi-stage build.
+Spécifications Techniques Obligatoires
+Stage 1 - Builder :
+ Utiliser une image de base appropriée pour votre langage
+ Installer toutes les dépendances nécessaires
+ Compiler/préparer l&#39;application si nécessaire
+ Optimiser le cache des layers Docker
+Stage 2 - Production :
+ Utiliser une image de base légère (alpine de préférence)
+ Copier uniquement les artefacts nécessaires depuis le stage builder
+ Créer un utilisateur non-root et l&#39;utiliser pour exécuter l&#39;application
+ Définir les variables d&#39;environnement :
+o Port d&#39;écoute de l&#39;application
+o Variables de connexion à la base de données (à remplir via Docker Compose)
+o Toute autre configuration nécessaire
+ Exposer le port de l&#39;application
+ Implémenter un HEALTHCHECK :
+o Intervalle : 30 secondes
+o Timeout : 10 secondes
+o Retries : 3
+o Start period : 40 secondes
+
+o Commande : requête HTTP sur l&#39;endpoint /health
+
+Questions de Réflexion
+1. Pourquoi utiliser un multi-stage build plutôt qu&#39;un Dockerfile simple ?
+2. Quels sont les avantages en termes de taille d&#39;image ?
+3. Comment cela améliore-t-il la sécurité ?
+4. Que contient chaque stage et pourquoi ?
+2.2 Fichier .dockerignore
+Créez un fichier .dockerignore approprié pour exclure :
+ Dossiers de dépendances (node_modules, venv, target, etc.)
+ Fichiers de configuration locale (.env, .env.local)
+ Fichiers Git (.git, .gitignore)
+ Documentation (*.md, docs/)
+ Fichiers temporaires et de cache
+
+Partie 3 : Dockerisation du Frontend
+3.1 Dockerfile Frontend - Build Simple
+Objectif : Créer un Dockerfile optimisé pour servir une application frontend.
+Spécifications Techniques Obligatoires
+ Utiliser une image de base appropriée
+ Builder l&#39;application en mode production (si applicable)
+ Utiliser un serveur web léger pour servir les fichiers statiques :
+o nginx:alpine (recommandé)
+o serve pour Node.js
+o http-server ou autre serveur statique
+ Définir une variable d&#39;environnement pour l&#39;URL du backend :
+o Nom suggéré : API_URL, BACKEND_URL, REACT_APP_API_URL, etc.
+o Valeur à définir via Docker Compose en utilisant le nom du service backend
+ Créer un utilisateur non-root
+ Exposer le port approprié (80 recommandé)
+ Implémenter un HEALTHCHECK :
+o Intervalle : 30 secondes
+o Commande : requête HTTP sur la racine /
+
+Considérations Importantes
+
+ Si vous utilisez un framework avec variables d&#39;environnement au build-time (React, Vue,
+Angular), réfléchissez à comment les rendre dynamiques
+ Le frontend doit pouvoir résoudre le backend via le nom du service Docker Compose
+ Prévoir la configuration CORS appropriée
+3.2 Fichier .dockerignore
+Créez un fichier .dockerignore adapté à votre frontend.
+
+Partie 4 : Configuration Docker Compose
+4.1 Structure Globale
+Créez un fichier docker-compose.yml définissant trois services qui fonctionnent ensemble.
+Service database
+Configuration requise :
+ Image officielle de votre SGBD choisi (version spécifique, pas latest)
+ Variables d&#39;environnement pour :
+o Nom de la base de données
+o Utilisateur
+o Mot de passe
+o (Selon le SGBD : port, root password, etc.)
+ Volume nommé pour la persistance :
+o Monter sur le chemin de données du SGBD
+o Nom du volume : [nom-base]-data
+ Réseau : backend-net uniquement
+ Limites de ressources :
+CPU : 0.5 core maximum
+Mémoire : 512M maximum
+ HEALTHCHECK utilisant la commande native du SGBD
+ Restart policy : unless-stopped
+ Script d&#39;initialisation :
+o Créer un fichier SQL/script d&#39;initialisation
+o Le monter dans le conteneur (bind mount)
+o Utiliser le mécanisme d&#39;initialisation du SGBD (ex: /docker-entrypoint-
+initdb.d/)
+Service backend
+
+Configuration requise :
+ Build depuis le répertoire ./backend
+ Variables d&#39;environnement :
+o Host de la base : utiliser le nom du service database
+o Port de la base
+o Nom de la base de données
+o Utilisateur et mot de passe
+o Port d&#39;écoute de l&#39;application
+o Toute autre configuration nécessaire
+ Dépendances :
+o depends_on : database avec condition service_healthy
+ Réseaux : frontend-net ET backend-net
+ Limites de ressources :
+CPU : 0.5 core maximum
+Mémoire : 256M maximum
+ Restart policy : unless-stopped
+ HEALTHCHECK : déjà défini dans le Dockerfile
+Service frontend
+Configuration requise :
+ Build depuis le répertoire ./frontend
+o Avec argument de build ou variable d&#39;environnement pour l&#39;URL du backend
+o L&#39;URL doit pointer vers le nom du service backend (pas localhost)
+ Port mapping : exposer sur le port 8080 de l&#39;hôte
+ Dépendances :
+o depends_on : backend avec condition service_healthy
+ Réseau : frontend-net uniquement
+ Limites de ressources :
+CPU : 0.25 core maximum
+Mémoire : 128M maximum
+ Restart policy : unless-stopped
+ HEALTHCHECK : déjà défini dans le Dockerfile
+4.2 Configuration des Réseaux
+Définir deux réseaux bridge personnalisés :
+1. frontend-net
+o Connecte : frontend ↔ backend
+o Isolé de la base de données
+
+2. backend-net
+o Connecte : backend ↔ database
+o Isolé du frontend
+
+Objectif de sécurité : Implémenter le principe de moindre privilège - chaque service n&#39;a accès
+qu&#39;aux services dont il a besoin.
+4.3 Configuration des Volumes
+Définir un volume nommé pour la persistance :
+ Nom explicite (ex: postgres-data, mysql-data, mongo-data)
+ Driver : local (par défaut)
+4.4 Variables d&#39;Environnement Centralisées
+Option 1 - Fichier .env (recommandé) : Créer un fichier .env à la racine contenant toutes les
+variables :
+env
+# À compléter avec vos propres variables
+DB_NAME=...
+DB_USER=...
+DB_PASSWORD=...
+...
+Option 2 - Directement dans docker-compose.yml : Définir les variables dans chaque service.
+Important : Ne JAMAIS commiter de mots de passe en dur. Utiliser .env et l&#39;ajouter à
+.gitignore.
+
+Tests de Validation
+Effectuez et documentez les tests suivants :
+Test 1 : Connectivité Base de Données
+- Vérifier que le backend peut se connecter à la database
+- Exécuter une requête simple depuis le conteneur backend
+- Documenter la commande et le résultat
+Test 2 : API Backend
+- Tester l&#39;endpoint health check
+- Tester les endpoints de votre API
+- Utiliser `curl`, Postman, ou autre outil
+- Documenter les requêtes et réponses
+Test 3 : Frontend
+- Accéder à l&#39;interface via le navigateur
+
+- Vérifier que l&#39;application charge correctement
+- Tester les fonctionnalités CRUD
+- Capturer des screenshots
+Test 4 : Isolation Réseau
+- **Vérifier que le frontend ne peut PAS contacter directement la database**
+- Commande suggérée : essayer de pinger/curl depuis le conteneur frontend
+- Documenter que la connexion échoue (preuve de l&#39;isolation)
+Test 5 : Persistance des Données
+- Ajouter des données via l&#39;interface
+- Arrêter tous les conteneurs (`docker-compose down`)
+- Redémarrer (`docker-compose up -d`)
+- **Vérifier que les données sont toujours présentes**
+- Si les données sont perdues, le volume n&#39;est pas correctement configuré
+Test 6 : Limites de Ressources
+- Utiliser `docker stats` pour vérifier les limites
+- Documenter que les conteneurs respectent les contraintes CPU/mémoire
+Test 7 : Health Checks
+- Vérifier que tous les conteneurs passent à l&#39;état &quot;healthy&quot;
+- Documenter le temps nécessaire pour atteindre cet état
+- Tester le comportement en cas de panne (arrêter la database, observer les health checks)
+
+Contenu du README.md (Obligatoire)
+Votre documentation doit inclure les sections suivantes :
+Tests et Validation
+ Liste des tests effectués (référence Partie 6.2)
+ Commandes utilisées
+ Résultats obtenus
+ Screenshots/captures d&#39;écran démontrant le bon fonctionnement
+Commandes Utiles
+ Résumé des commandes principales
+ Troubleshooting courant
+Captures d&#39;Écran Obligatoires
+Incluez dans votre README ou dans un dossier /screenshots/ :
+1. docker-compose ps montrant tous les services &quot;Up&quot; et &quot;healthy&quot;
+2. docker network ls montrant vos deux réseaux
+3. docker volume ls montrant votre volume de données
+4. docker stats montrant les limites de ressources appliquées
+
+5. Interface frontend fonctionnelle affichant des données
+6. Test d&#39;ajout de données via l&#39;interface
+7. Logs démontrant la connexion backend → database
+8. Test de l&#39;isolation réseau (échec de connexion frontend → database)
+9. Health check status dans docker inspect
+10. Comparaison de taille d&#39;image (backend avec/sans multi-stage si possible)

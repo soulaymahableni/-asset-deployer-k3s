@@ -1,0 +1,39 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: taskmgr-ingress
+  namespace: taskmgr
+  annotations:
+    # Traefik est l'Ingress Controller par défaut de K3s
+    traefik.ingress.kubernetes.io/router.entrypoints: web
+    # Redirection /api vers le backend
+    traefik.ingress.kubernetes.io/router.middlewares: taskmgr-strip-api@kubernetescrd
+spec:
+  rules:
+    - host: taskmgr.local  # Modifier selon votre domaine ou IP
+      http:
+        paths:
+          # Route /api → backend
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: backend-svc
+                port:
+                  number: 5000
+          # Route /health → backend
+          - path: /health
+            pathType: Prefix
+            backend:
+              service:
+                name: backend-svc
+                port:
+                  number: 5000
+          # Route / → frontend
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend-svc
+                port:
+                  number: 80

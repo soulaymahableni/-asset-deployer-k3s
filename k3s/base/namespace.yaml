@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: taskmgr
+  labels:
+    app.kubernetes.io/name: taskmgr
+    app.kubernetes.io/managed-by: k3s
